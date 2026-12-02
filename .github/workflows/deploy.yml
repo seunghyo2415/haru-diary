@@ -27,6 +27,12 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: 버전 표시 넣기 (앱 안 "새 버전" 알림용)
+        run: |
+          SHA="${GITHUB_SHA::7}"
+          sed -i "s/__BUILD__/$SHA/" app/index.html
+          printf '{"web":"%s","apk":%s,"apkUrl":"https://github.com/seunghyo2415/haru-diary-android/releases/latest"}\n' "$SHA" "$(cat android-version.txt)" > app/version.json
+          cat app/version.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app

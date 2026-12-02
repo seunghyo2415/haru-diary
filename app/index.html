@@ -355,6 +355,13 @@ h2.st { font-family: 'Gowun Batang', serif; font-size: 23px; margin: 8px 4px 16p
 @keyframes spin { to { transform: rotate(360deg); } }
 .loading { text-align: center; padding: 30px; color: var(--ink2); font-size: 13px; }
 .hidden { display: none !important; }
+.upd { position: fixed; z-index: 85; left: 50%; top: calc(env(safe-area-inset-top) + 10px); transform: translate(-50%, -150%); transition: transform .4s cubic-bezier(.2,.8,.2,1);
+  display: flex; align-items: center; gap: 10px; width: calc(100% - 24px); max-width: 520px; padding: 10px 10px 10px 16px; border-radius: 18px;
+  background: var(--ink); color: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 13.5px; }
+.upd.show { transform: translate(-50%, 0); }
+.upd span { flex: 1; line-height: 1.4; }
+.upd button.go { padding: 9px 14px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 700; white-space: nowrap; }
+.upd button.x { padding: 6px; opacity: .6; }
 
 .big-time { display: block; width: 100%; text-align: center; font-family: 'Gowun Batang', serif; font-size: 44px; font-weight: 700; border: 0; background: var(--chip); border-radius: 18px; padding: 10px; outline: 0; }
 .days { display: flex; gap: 5px; justify-content: space-between; margin-top: 10px; }
@@ -486,7 +493,7 @@ h2.st { font-family: 'Gowun Batang', serif; font-size: 23px; margin: 8px 4px 16p
         <b>아이폰(사파리)</b>: 공유 버튼 → 홈 화면에 추가 <small>(아이폰은 이렇게 설치해야 알림을 받을 수 있어요)</small></p>
       <button class="btn primary hidden" id="installBtn"><span class="e">⬇️</span><span class="tx"><b>지금 설치하기</b><span>홈 화면에 아이콘 만들기</span></span></button>
     </div>
-    <div class="ver">하루한장 일기</div>
+    <div class="ver" id="verText">하루한장 일기</div>
   </section>
 </div>
 
@@ -502,6 +509,7 @@ h2.st { font-family: 'Gowun Batang', serif; font-size: 23px; margin: 8px 4px 16p
 <div class="viewer" id="viewer"><img id="viewerImg" alt=""></div>
 <div class="stamp-wrap" id="stampWrap"><div class="stamp">참 잘했어요<small id="stampDate"></small></div><div class="stamp-msg" id="stampMsg"></div></div>
 <div class="toast" id="toast"></div>
+<div class="upd" id="upd"><span id="updText"></span><button class="go" id="updGo">업데이트</button><button class="x" id="updX" aria-label="닫기">✕</button></div>
 <div class="modal" id="modal"><div class="modal-box"><div id="modalMsg"></div><div class="row" id="modalRow"></div></div></div>
 
 <script>
@@ -527,6 +535,7 @@ const GREETS = ['오늘 하루는 어땠나요?','오늘도 수고 많았어요.
 const AV_COLORS = ['#e0775c','#3f9a78','#6a8ce0','#b07cc6','#e5a13b','#e57f98','#5aa9b5','#8a7a6a'];
 const DOW = '일월화수목금토';
 const APP_ID = 'haru-diary';
+const BUILD = '__BUILD__'; // 배포할 때 자동으로 바뀜
 const BUCKET = 'diary-photos';
 
 /* =================== 유틸 =================== */
@@ -1698,7 +1707,44 @@ function handleLink(url) {
   else if (p.get('add')) addFriendByCode(p.get('add'), true);
 }
 
+/* =================== 새 버전 알림 (재설치 없이 업데이트) =================== */
+(() => { // 안드로이드 앱(APK)에서 열면 앱 껍데기 버전이 주소에 붙어 온다
+  const p = new URLSearchParams(location.search);
+  if (p.get('apkv')) LS.set('apkv', +p.get('apkv'));
+  if (p.get('apkv') || p.get('v') || p.get('src')) history.replaceState(null, '', location.pathname + location.hash);
+})();
+$('#verText').textContent = `하루한장 일기 · 버전 ${BUILD.startsWith('__') ? '개발용' : BUILD.slice(0, 7)}${LS.get('apkv', 0) ? ` · 앱 1.${LS.get('apkv', 0)}` : ''}`;
+let updLast = 0, updInfo = null;
+async function checkUpdate(force) {
+  if (BUILD.startsWith('__') || !navigator.onLine) return;
+  if (!force && Date.now() - updLast < 10 * 60e3) return;
+  updLast = Date.now();
+  try {
+    const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const v = await r.json();
+    const apkv = LS.get('apkv', 0);
+    if (v.web && v.web !== BUILD) showUpdate({ kind: 'web', to: v.web }, '✨ 일기장 새 버전이 나왔어요!');
+    else if (apkv && v.apk > apkv && v.apkUrl) showUpdate({ kind: 'apk', url: v.apkUrl }, '📱 앱 새 버전이 있어요. 받아서 설치하면 일기는 그대로 남아요.');
+  } catch (e) { /* 오프라인 등 */ }
+}
+function showUpdate(info, text) {
+  if (updInfo && updInfo.dismissed === (info.to || info.url)) return;
+  updInfo = info; $('#updText').textContent = text; $('#updGo').textContent = info.kind === 'web' ? '업데이트' : '받기';
+  $('#upd').classList.add('show');
+}
+$('#updX').onclick = () => { $('#upd').classList.remove('show'); if (updInfo) updInfo.dismissed = updInfo.to || updInfo.url; };
+$('#updGo').onclick = async () => {
+  if (!updInfo) return;
+  if (updInfo.kind === 'apk') { window.open(updInfo.url, '_blank'); return; }
+  if (state.tab === 'write') saveDraft();
+  $('#updText').textContent = '새 버전으로 바꾸는 중…';
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) { await reg.update(); await sleep(800); } } catch {}
+  location.replace(location.pathname + '?v=' + encodeURIComponent(updInfo.to) + location.hash);
+};
+
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkUpdate(false);
   if (document.visibilityState !== 'visible') return;
   if (cloud.user) { refreshUnread(); refreshFriends().then(paintBadges).catch(() => {}); syncPending(); }
   if (state.tab === 'write' && state.autoToday && state.date !== diaryToday() && !loadDraft(state.date)) openWrite();
@@ -1713,6 +1759,7 @@ setInterval(() => { if (document.visibilityState === 'visible' && cloud.user) re
   openWrite();
   await cloudInit();
   handleLink();
+  setTimeout(() => checkUpdate(true), 3000);
 })();
 </script>
 </body>

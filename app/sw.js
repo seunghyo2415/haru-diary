@@ -3,7 +3,7 @@
  *  - 오프라인 실행: 페이지는 네트워크 우선, 아이콘·글꼴·라이브러리는 저장본 우선
  *  - 푸시 알림 표시, 알림을 누르면 해당 일기로 이동
  */
-const CACHE = 'haru-diary-v2';
+const CACHE = 'haru-diary-v3';
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
@@ -24,10 +24,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const cdn = CDN.includes(url.hostname);
   if (url.origin !== location.origin && !cdn) return; // 서버(Supabase) 요청은 건드리지 않음
+  if (url.pathname.endsWith('/version.json')) return; // 새 버전 확인은 항상 네트워크로
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then((res) => {
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./', copy)); }
         return res;
       }).catch(() => caches.match('./')),

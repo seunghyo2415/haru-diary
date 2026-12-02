@@ -38,6 +38,11 @@ npm i && npm run test:push
 PGHOST=/tmp PGUSER=postgres npm run test:db   # 로컬 PostgreSQL 필요
 ```
 
+## 안드로이드 앱(APK)
+- 비공개 저장소 `haru-diary-android` 에서 빌드합니다 (서명 키 보관). 이 웹앱을 앱 화면으로 띄우는 TWA 방식입니다.
+- 일기 기능을 고치면 웹만 배포하면 되고, 앱 안에 **"새 버전이 나왔어요 → 업데이트"** 배너가 떠서 재설치가 필요 없습니다.
+- 앱 껍데기(아이콘·이름 등)를 바꿨을 때만 `android-version.txt` 와 그 저장소의 `version.txt` 를 같은 숫자로 올리면, 앱에 "새 앱 받기" 안내가 뜹니다.
+
 ## 배포
 `main` 에 올리면 GitHub Actions 가 `app/` 을 GitHub Pages 로 배포합니다.
 > 무료 GitHub 계정은 **공개(Public) 저장소만** Pages 를 쓸 수 있어요.
