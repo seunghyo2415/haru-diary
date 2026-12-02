@@ -1,0 +1,13 @@
+{
+  "name": "haru-diary",
+  "private": true,
+  "description": "하루한장 일기",
+  "scripts": {
+    "serve": "python3 -m http.server 8080 --directory app",
+    "test:push": "node --experimental-strip-types --no-warnings tests/push.test.mjs",
+    "test:db": "tests/db/run.sh"
+  },
+  "devDependencies": {
+    "http_ece": "1.2.0"
+  }
+}

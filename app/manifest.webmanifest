@@ -1,0 +1,17 @@
+{
+  "name": "하루한장 일기",
+  "short_name": "하루한장",
+  "description": "매일 몇 줄, 사진과 함께 남기는 나만의 일기장",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4ecdf",
+  "theme_color": "#f4ecdf",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

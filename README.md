@@ -1,0 +1,44 @@
+# 📔 하루한장 일기
+
+매일 자기 전에 몇 줄 + 사진을 남기는 일기장 앱 (설치형 웹앱, PWA).
+
+주소: **https://seunghyo2415.github.io/haru-diary/**
+
+## 기능
+- **쓰기**: 기분·날씨, 제목, 줄 노트에 손글씨체, 사진 최대 10장, 저장하면 "참 잘했어요" 도장
+- **일기장**: 달력(사진·기분 표시), 제목·내용 검색, 폴라로이드 사진 보기, 고치기/지우기
+- n일 연속 기록, "1년 전 오늘", 새벽 4시 전엔 어제 일기로, 테마 5종·글씨체 4종, 오프라인 실행
+- **백업**: 사진까지 담긴 `.json` 백업 파일 만들기/불러오기, 보기용 엑셀(CSV) 내보내기
+- **친구** (서버 필요): 친구 코드로 신청/수락, 공개 범위(나만 / 친구 모두 / 골라서), 댓글,
+  누가 언제 몇 번 봤는지, 새 일기·댓글·친구 신청 푸시 알림(친구별 받기/끄기)
+- **일기 쓰기 알림** (서버 필요): 여러 개, 한 번·매일·매주(요일)·격주
+
+## 저장 위치
+- 일기는 기본적으로 **휴대폰 안(IndexedDB)** 에만 저장됩니다.
+- 친구에게 공개한 일기만 서버(Supabase)에 올라갑니다.
+
+## 폴더
+| 경로 | 내용 |
+|---|---|
+| `app/` | 앱 전체 (`index.html` 한 장 + 서비스 워커 + 아이콘). 빌드 없음 |
+| `supabase/1-setup.sql` | 서버 테이블·권한(RLS)·함수 |
+| `supabase/2-schedule.sql` | 알림 서버를 1분마다 실행 |
+| `supabase/functions/tick/` | 알림 서버 (Web Push, 알람) |
+| `supabase/설정방법.md` | 서버 설정 단계별 안내 |
+| `tests/` | DB 권한 시나리오, 푸시 암호화·알람 판정 테스트, 화면 테스트용 가짜 서버 |
+
+## 서버 연결
+`app/index.html` 스크립트 맨 위 `SB_URL`, `SB_KEY` 에 Supabase 프로젝트 주소와 anon(공개) 키를 넣으면 친구 기능이 켜집니다.
+비어 있으면 친구 탭이 "준비 중"으로 보이고 나머지는 그대로 동작합니다.
+
+## 개발
+```bash
+npm run serve        # http://localhost:8080
+npm i && npm run test:push
+PGHOST=/tmp PGUSER=postgres npm run test:db   # 로컬 PostgreSQL 필요
+```
+
+## 배포
+`main` 에 올리면 GitHub Actions 가 `app/` 을 GitHub Pages 로 배포합니다.
+> 무료 GitHub 계정은 **공개(Public) 저장소만** Pages 를 쓸 수 있어요.
+> Settings → General → Danger Zone → Change visibility → Public, 그리고 Settings → Pages → Source: GitHub Actions.
