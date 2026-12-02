@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "하루한장",
+    "slug": "haru-diary",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "harudiary",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F4ECDF",
+    "android": {
+      "package": "io.github.seunghyo2415.harudiary",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundColor": "#EC8A6E",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.RECEIVE_BOOT_COMPLETED"
+      ],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
+      "predictiveBackGestureEnabled": false
+    },
+    "ios": {
+      "bundleIdentifier": "io.github.seunghyo2415.harudiary",
+      "supportsTablet": false
+    },
+    "plugins": [
+      ["expo-splash-screen", { "backgroundColor": "#F4ECDF", "image": "./assets/splash.png", "imageWidth": 120,
+        "dark": { "backgroundColor": "#1D1C29", "image": "./assets/splash.png" } }],
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#E0775C", "defaultChannel": "reminders" }],
+      ["expo-image-picker", { "photosPermission": "일기에 사진을 붙이려고 사진에 접근해요.", "cameraPermission": "일기에 붙일 사진을 찍으려고 카메라를 사용해요.", "microphonePermission": false }],
+      "expo-font",
+      "expo-sharing",
+      "expo-image",
+      "@react-native-community/datetimepicker"
+    ]
+  }
+}

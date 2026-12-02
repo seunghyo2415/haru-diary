@@ -1725,7 +1725,7 @@ async function checkUpdate(force) {
     const v = await r.json();
     const apkv = LS.get('apkv', 0);
     if (v.web && v.web !== BUILD) showUpdate({ kind: 'web', to: v.web }, '✨ 일기장 새 버전이 나왔어요!');
-    else if (apkv && v.apk > apkv && v.apkUrl) showUpdate({ kind: 'apk', url: v.apkUrl }, '📱 앱 새 버전이 있어요. 받아서 설치하면 일기는 그대로 남아요.');
+    else if (apkv && v.apk > apkv && v.apkUrl) showUpdate({ kind: 'apk', url: v.apkUrl }, apkv < 3 ? '📱 진짜 앱으로 새로 나왔어요! 먼저 설정 → 백업 파일 만들기를 한 뒤, 새 앱에서 불러오기 하세요.' : '📱 앱 새 버전이 있어요. 받아서 설치하면 일기는 그대로 남아요.');
   } catch (e) { /* 오프라인 등 */ }
 }
 function showUpdate(info, text) {

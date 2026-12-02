@@ -38,10 +38,14 @@ npm i && npm run test:push
 PGHOST=/tmp PGUSER=postgres npm run test:db   # 로컬 PostgreSQL 필요
 ```
 
-## 안드로이드 앱(APK)
-- 비공개 저장소 `haru-diary-android` 에서 빌드합니다 (서명 키 보관). 이 웹앱을 앱 화면으로 띄우는 TWA 방식입니다.
-- 일기 기능을 고치면 웹만 배포하면 되고, 앱 안에 **"새 버전이 나왔어요 → 업데이트"** 배너가 떠서 재설치가 필요 없습니다.
-- 앱 껍데기(아이콘·이름 등)를 바꿨을 때만 `android-version.txt` 와 그 저장소의 `version.txt` 를 같은 숫자로 올리면, 앱에 "새 앱 받기" 안내가 뜹니다.
+## 안드로이드 앱 (`mobile/`, Expo · React Native)
+- 부동산 앱과 같은 방식의 **진짜 앱**입니다. 화면·기능은 웹과 같고, 일기 쓰기 알림은 서버 없이 휴대폰이 직접 울립니다.
+- 빌드는 비공개 저장소 `haru-diary-android` 의 GitHub Actions 가 합니다 (서명 키 보관). 결과: 그 저장소 Releases 의 `haru-diary.apk`
+- 앱 안 업데이트:
+  - `EXPO_TOKEN` 을 등록해 두면 화면·기능 변경은 앱이 스스로 받아서 바뀝니다 (재설치 없음).
+  - 새 APK 가 꼭 필요할 때만 `android-version.txt` 와 그 저장소의 `version.txt` 를 같은 숫자로 올리면 앱에 "앱 새 버전 받기" 안내가 뜹니다.
+- 웹에서 만든 백업 파일(.json)을 앱에서 그대로 불러올 수 있습니다.
+- 개발: `cd mobile && npm i && npx expo start` · 타입 검사 `npx tsc --noEmit`
 
 ## 배포
 `main` 에 올리면 GitHub Actions 가 `app/` 을 GitHub Pages 로 배포합니다.
