@@ -27,6 +27,23 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 앱 자체 업데이트 파일 만들기 (안드로이드 앱이 받아 감)
+        working-directory: mobile
+        run: |
+          npm ci
+          FP=$(node scripts/fingerprint.js)
+          ID=$(git rev-parse --short=7 HEAD:mobile)   # 앱 코드가 바뀔 때만 새 id
+          OUT=../app/ota/android/$FP
+          mkdir -p $OUT /tmp/ota-assets
+          EXPO_PUBLIC_OTA_ID=$ID npx expo export:embed --platform android --dev false --bytecode \
+            --bundle-output $OUT/bundle-$ID.hbc --assets-dest /tmp/ota-assets
+          SHA=$(sha256sum $OUT/bundle-$ID.hbc | cut -d' ' -f1)
+          SIZE=$(stat -c %s $OUT/bundle-$ID.hbc)
+          printf '{"id":"%s","file":"bundle-%s.hbc","sha256":"%s","size":%s}\n' "$ID" "$ID" "$SHA" "$SIZE" > $OUT/manifest.json
+          echo "지문 $FP"; cat $OUT/manifest.json
       - name: 버전 표시 넣기 (앱 안 "새 버전" 알림용)
         run: |
           SHA="${GITHUB_SHA::7}"

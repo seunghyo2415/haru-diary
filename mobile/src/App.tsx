@@ -1,21 +1,25 @@
 // 하루한장 일기 — 앱 뼈대: 글꼴 · 테마 · 하단 탭 · 겹쳐 뜨는 화면 · 새 버전 알림
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Linking, Modal, Platform, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { Animated, AppState, Linking, Modal, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import * as Notifications from 'expo-notifications';
 import { useFonts } from 'expo-font';
-import { Gaegu_400Regular, Gaegu_700Bold } from '@expo-google-fonts/gaegu';
-import { GowunBatang_400Regular, GowunBatang_700Bold } from '@expo-google-fonts/gowun-batang';
-import { GowunDodum_400Regular } from '@expo-google-fonts/gowun-dodum';
-import { NanumPenScript_400Regular } from '@expo-google-fonts/nanum-pen-script';
+// 쓰는 굵기만 (안 쓰는 글꼴이 APK 에 들어가지 않게)
+import { Gaegu_400Regular } from '@expo-google-fonts/gaegu/400Regular';
+import { Gaegu_700Bold } from '@expo-google-fonts/gaegu/700Bold';
+import { GowunBatang_400Regular } from '@expo-google-fonts/gowun-batang/400Regular';
+import { GowunBatang_700Bold } from '@expo-google-fonts/gowun-batang/700Bold';
+import { GowunDodum_400Regular } from '@expo-google-fonts/gowun-dodum/400Regular';
+import { NanumPenScript_400Regular } from '@expo-google-fonts/nanum-pen-script/400Regular';
 import { FONTS, THEMES } from './theme';
 import { AppProvider, Overlay, Tab, useApp } from './state';
 import { LookCtx, Stamp, T, UiProvider, tap, useLook, useUi } from './ui';
 import { reschedule } from './reminders';
-import { UpdateInfo, applyOta, checkForUpdate } from './update';
+import { UpdateInfo, checkForUpdate } from './update';
+import { confirmStarted, restartNow } from './ota';
 import Write from './screens/Write';
 import Book from './screens/Book';
 import Friends, { Inbox } from './screens/Friends';
@@ -60,8 +64,10 @@ function Shell() {
   useEffect(() => {
     reschedule().catch(() => {}); // 격주 알림 날짜 채우기 등
     const sub = Notifications.addNotificationResponseReceivedListener(() => app.openWrite());
-    const t1 = setTimeout(() => checkForUpdate().then(setUpd), 2500);
-    return () => { sub.remove(); clearTimeout(t1); };
+    const t0 = setTimeout(() => confirmStarted().catch(() => {}), 3000); // 잘 켜졌다고 표시
+    const t1 = setTimeout(() => checkForUpdate().then(setUpd), 5000);
+    const app$ = AppState.addEventListener('change', (st) => { if (st === 'active') checkForUpdate().then((u) => u && setUpd(u)); });
+    return () => { sub.remove(); clearTimeout(t0); clearTimeout(t1); app$.remove(); };
   }, []);
   useEffect(() => { Animated.spring(slide, { toValue: upd ? 1 : 0, useNativeDriver: true, friction: 8 }).start(); }, [upd]);
 
@@ -69,8 +75,7 @@ function Shell() {
   const goUpdate = async () => {
     if (!upd) return;
     if (upd.kind === 'apk') { Linking.openURL(upd.url); return; }
-    ui.busy('새 버전으로 바꾸는 중…');
-    try { await applyOta(); } catch { ui.busy(null); ui.toast('업데이트하지 못했어요. 잠시 후 다시 해 주세요'); }
+    if (!restartNow()) ui.toast('앱을 껐다 켜면 새 버전이 적용돼요');
   };
 
   return (
@@ -98,8 +103,8 @@ function Shell() {
       <Animated.View pointerEvents={upd ? 'auto' : 'none'} style={{ position: 'absolute', top: ins.top + 10, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 10,
         backgroundColor: t.ink, borderRadius: 18, paddingVertical: 10, paddingLeft: 16, paddingRight: 10, elevation: 12,
         transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [-160, 0] }) }] }}>
-        <T s={13.5} style={{ flex: 1, color: t.bg, lineHeight: 19 }}>{upd?.kind === 'apk' ? '📱 앱 새 버전이 나왔어요. 받아서 설치하면 일기는 그대로 남아요.' : '✨ 일기장 새 버전이 나왔어요!'}</T>
-        <Pressable onPress={goUpdate} style={{ backgroundColor: t.accent, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 14 }}><T bold c="accentInk" s={13.5}>{upd?.kind === 'apk' ? '받기' : '업데이트'}</T></Pressable>
+        <T s={13.5} style={{ flex: 1, color: t.bg, lineHeight: 19 }}>{upd?.kind === 'apk' ? '📱 앱 새 버전이 나왔어요. 받아서 설치하면 일기는 그대로 남아요.' : '✨ 새 버전을 받아 뒀어요! 다시 시작하면 바로 적용돼요.'}</T>
+        <Pressable onPress={goUpdate} style={{ backgroundColor: t.accent, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 14 }}><T bold c="accentInk" s={13.5}>{upd?.kind === 'apk' ? '받기' : '다시 시작'}</T></Pressable>
         <Pressable onPress={() => setUpd(null)} hitSlop={8} style={{ padding: 4 }}><T s={14} style={{ color: t.bg, opacity: 0.6 }}>✕</T></Pressable>
       </Animated.View>
 

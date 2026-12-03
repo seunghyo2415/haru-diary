@@ -1,0 +1,7 @@
+{
+  "name": "haru-ota",
+  "version": "1.0.0",
+  "private": true,
+  "description": "하루한장 앱 자체 업데이트(OTA) 로더",
+  "main": "index.ts"
+}

@@ -8,7 +8,7 @@ import { FONTS, THEME_CHOICES } from '../theme';
 import { CLOUD_READY, sb } from '../cloud';
 import { importEntry, pickBackup, shareFile, writeBackup, writeCsv } from '../backup';
 import { REPEAT, Reminder, Repeat, describe, loadReminders, permission, repeatText, saveReminders } from '../reminders';
-import { appBuild, otaLabel } from '../update';
+import { versionLabel } from '../update';
 import { useApp } from '../state';
 import { Avatar, Btn, Field, Paper, Seg, T, tap, useLook, useUi } from '../ui';
 import { Circle } from './Book';
@@ -103,7 +103,7 @@ export default function Settings() {
             </Pressable>); })}
         </View>
       </Paper>
-      <T c="ink2" s={11} center style={{ marginTop: 4 }}>하루한장 일기 · 앱 {appBuild() || '개발용'} · 업데이트 {otaLabel()}</T>
+      <T c="ink2" s={11} center style={{ marginTop: 4 }}>하루한장 일기 · {versionLabel()}</T>
     </ScrollView>
   );
 }
