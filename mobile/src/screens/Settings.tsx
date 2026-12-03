@@ -1,4 +1,4 @@
-// 설정: 통계 · 알림(알람) · 백업 · 계정 · 꾸미기 · 버전
+// 설정: 통계 · 일기 쓰기 알림 · 백업 · 계정 · 꾸미기 · 버전
 import React, { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -147,7 +147,7 @@ function Alarms() {
   return (
     <Paper>
       <T bold>⏰ 일기 쓰기 알림</T>
-      <T c="ink2" s={12.5} style={{ marginVertical: 6, lineHeight: 19 }}>알람처럼 원하는 시간에 알려 드려요. 인터넷이 없어도 휴대폰이 직접 울려요.</T>
+      <T c="ink2" s={12.5} style={{ marginVertical: 6, lineHeight: 19 }}>정해 둔 시간에 푸시 알림이 한 번 와요. (알람처럼 계속 울리지 않아요) 인터넷이 없어도 와요.</T>
       {perm && perm !== 'granted' && (
         <Btn kind="primary" icon="🔔" title="알림 허용하기" sub={perm === 'denied' ? '차단돼 있어요 · 눌러서 휴대폰 설정 열기' : '알림을 받으려면 허용해 주세요'} onPress={async () => {
           const s = await permission(true); setPerm(s); if (s !== 'granted') Linking.openSettings();
@@ -203,7 +203,7 @@ export function ReminderEdit({ id }: { id: string | null }) {
     await saveReminders(next);
     app.pop();
     if (p === 'granted') ui.toast(`${describe(item)}에 알려 드릴게요 ⏰`, 2600);
-    else if (await ui.ask('알림이 꺼져 있어서 울리지 않아요.\n휴대폰 설정에서 알림을 허용할까요?', '설정 열기')) Linking.openSettings();
+    else if (await ui.ask('알림이 꺼져 있어서 오지 않아요.\n휴대폰 설정에서 알림을 허용할까요?', '설정 열기')) Linking.openSettings();
   };
   const del = async () => { if (!(await ui.ask('이 알림을 지울까요?', '지우기', true))) return; await saveReminders(list.filter((x) => x.id !== r.id)); app.pop(); };
   return (

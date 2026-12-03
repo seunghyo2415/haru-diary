@@ -1,4 +1,4 @@
-// 일기 쓰기 알림: 서버 없이 휴대폰이 직접 울린다 (매일 · 매주 요일 · 격주 · 한 번)
+// 일기 쓰기 알림: 정해 둔 시간에 푸시 알림 한 번 (계속 울리는 알람 아님). 서버 없이 휴대폰이 직접 보낸다
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { DOW, keyOf, parseKey, fmtAt } from './data';
@@ -57,12 +57,13 @@ export async function reschedule(list?: Reminder[]) {
   list = list || (await loadReminders());
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('reminders', {
-      name: '일기 쓰기 알림', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 150, 250], lightColor: '#E0775C',
+      name: '일기 쓰기 알림', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 200] /* 짧게 한 번 */, lightColor: '#E0775C',
     });
   }
   await Notifications.cancelAllScheduledNotificationsAsync();
   const content = (r: Reminder): Notifications.NotificationContentInput => ({
     title: r.label || '오늘의 일기 쓸 시간이에요 ✍️', body: '오늘 하루는 어땠나요? 몇 줄만 남겨 볼까요?', data: { kind: 'reminder' },
+    sound: 'default', sticky: false, autoDismiss: true, // 소리 한 번, 누르면 사라짐
   });
   const ch = Platform.OS === 'android' ? { channelId: 'reminders' } : {};
   for (const r of list) {
