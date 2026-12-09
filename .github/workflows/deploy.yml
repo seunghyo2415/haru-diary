@@ -50,8 +50,8 @@ jobs:
           sed -i "s/__BUILD__/$SHA/" app/index.html
           printf '{"web":"%s","apk":%s,"apkUrl":"https://github.com/seunghyo2415/haru-diary-android/releases/latest"}\n' "$SHA" "$(cat android-version.txt)" > app/version.json
           cat app/version.json
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: app
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
