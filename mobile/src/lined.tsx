@@ -85,9 +85,9 @@ export const LinedEditor = forwardRef<LinedEditorHandle, EditorProps>(function L
   return (
     <View ref={area} collapsable={false} onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ minHeight: f.lh * minLines }}>
       <Rules ys={ys} />
-      {/* 거울 글자: 값이 있으면 투명(줄 재기용), 비어 있으면 안내 문구로 보임 */}
+      {/* 거울 글자: 값이 있으면 아예 안 그림(opacity 0 — 투명 색은 일부 휴대폰에서 겹쳐 보임), 비어 있으면 안내 문구로 보임 */}
       <Text pointerEvents="none" onTextLayout={(e) => { setLines(e.nativeEvent.lines); onCursorMove?.(); }}
-        style={[common, { position: 'absolute', left: 0, right: 0, top: 0, color: value ? 'transparent' : t.ink2 + '99' }]}>
+        style={[common, { position: 'absolute', left: 0, right: 0, top: 0, color: t.ink2 + '99', opacity: value ? 0 : 1 }]}>
         {(value || placeholder) + '​'}
       </Text>
       <TextInput ref={input} value={value} onChangeText={onChangeText} multiline scrollEnabled={false} textAlignVertical="top"
