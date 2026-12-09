@@ -1,6 +1,7 @@
 // 쓰기 화면
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View, Platform } from 'react-native';
+import { Keyboard, KeyboardEvent, Pressable, ScrollView, TextInput, View, Platform, useWindowDimensions } from 'react-native';
+import { LinedEditor, LinedEditorHandle } from '../lined';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -22,7 +23,10 @@ export default function Write() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [vis, setVis] = useState<Visibility>('private');
   const [audience, setAudience] = useState<string[]>([]);
-  const [h, setH] = useState(0);
+  const [kb, setKb] = useState<KeyboardEvent['endCoordinates'] | null>(null);
+  const scroll = useRef<any>(null); const scrollY = useRef(0);
+  const editor = useRef<LinedEditorHandle>(null);
+  const win = useWindowDimensions();
   const [saving, setSaving] = useState(false);
   const [iosDate, setIosDate] = useState(false);
   const [nudgeOff, setNudgeOff] = useState(false);
@@ -56,7 +60,26 @@ export default function Write() {
   }, [date, entries]);
   const showNudge = !nudgeOff && Object.keys(entries).length >= 7 && Date.now() - (app.settings.lastBackup || 0) > 30 * 864e5 && Date.now() - (app.settings.nudgeHidden || 0) > 7 * 864e5;
   const accepted = app.friends.filter((x) => x.status === 'accepted');
-  const lines = Math.max(6, Math.ceil(((h || 0) - 8) / f.lh) + (Platform.OS === 'web' ? 0 : 1)); // 내용 높이 → 줄 수 (줄 수가 높이를 다시 바꾸지 않게 여유를 뺌)
+
+  // 키보드가 올라오면 기억해 두고, 쓰고 있는 줄이 키보드에 가리면 화면을 그만큼 내린다
+  useEffect(() => {
+    const s1 = Keyboard.addListener('keyboardDidShow', (e) => setKb(e.endCoordinates));
+    const s2 = Keyboard.addListener('keyboardDidHide', () => setKb(null));
+    return () => { s1.remove(); s2.remove(); };
+  }, []);
+  const kbRef = useRef(kb); kbRef.current = kb;
+  const follow = useRef<any>(null);
+  const followCursor = () => {
+    clearTimeout(follow.current);
+    follow.current = setTimeout(() => editor.current?.measureCursor((top, bottom) => {
+      const k = kbRef.current; if (!k) return;
+      const visibleBottom = Math.min(k.screenY, win.height) - 24; // 키보드 바로 위 여유
+      const visibleTop = 60;
+      if (bottom > visibleBottom) scroll.current?.scrollTo({ y: scrollY.current + (bottom - visibleBottom), animated: true });
+      else if (top < visibleTop) scroll.current?.scrollTo({ y: Math.max(0, scrollY.current - (visibleTop - top)), animated: true });
+    }), 60);
+  };
+  useEffect(() => { if (kb) followCursor(); }, [kb]);
 
   const pickDate = () => {
     tap();
@@ -130,7 +153,8 @@ export default function Write() {
     : vis === 'friends' ? '내 친구 모두가 볼 수 있어요. 저장하면 친구들에게 알림이 가요.' : '이 휴대폰에만 저장되고 아무도 볼 수 없어요.';
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
+    <ScrollView ref={scroll} onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}
+      contentContainerStyle={{ padding: 16, paddingBottom: kb ? kb.height + 160 : 120 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 6, marginHorizontal: 4 }}>
         <Pressable onPress={pickDate}>
           <T c="ink2" s={13} style={{ letterSpacing: 1 }}>{d.getFullYear()}{date === today ? ' · 오늘' : ''}</T>
@@ -164,15 +188,8 @@ export default function Write() {
         <View style={{ height: 1, backgroundColor: t.line, marginBottom: 6 }} />
         <TextInput value={title} onChangeText={setTitle} placeholder="제목 (없어도 괜찮아요)" placeholderTextColor={t.ink2 + '99'} maxLength={100}
           style={{ fontFamily: f.bold, fontSize: f.size * 1.15, color: t.ink, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: t.line, marginBottom: 4 }} />
-        <View>
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
-            {Array.from({ length: lines }, (_, i) => <View key={i} style={{ height: f.lh, borderBottomWidth: 1, borderBottomColor: t.line }} />)}
-          </View>
-          <TextInput value={text} onChangeText={setText} multiline scrollEnabled={false} textAlignVertical="top"
-            placeholder={PROMPTS[hashStr(date + 'p') % PROMPTS.length] + '\n편하게 몇 줄만 끄적여 보세요.'} placeholderTextColor={t.ink2 + '99'}
-            onContentSizeChange={(e) => { const v = Math.round(e.nativeEvent.contentSize.height); setH((old) => (Math.abs(old - v) < 4 ? old : v)); }}
-            style={{ minHeight: f.lh * 6, height: Platform.OS === 'web' ? f.lh * lines : undefined, fontFamily: f.family, fontSize: f.size, lineHeight: f.lh, color: t.ink, padding: 0, outlineStyle: 'none', paddingTop: Platform.OS === 'android' ? 2 : 6, includeFontPadding: false } as any} />
-        </View>
+        <LinedEditor ref={editor} value={text} onChangeText={setText} onCursorMove={followCursor}
+          placeholder={PROMPTS[hashStr(date + 'p') % PROMPTS.length] + '\n편하게 몇 줄만 끄적여 보세요.'} />
         {text.length > 0 && <T c="ink2" s={11} style={{ textAlign: 'right', marginTop: 6 }}>{text.length}자</T>}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>

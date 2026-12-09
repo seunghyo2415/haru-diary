@@ -9,6 +9,7 @@ import { Comment, View_, markReadFor, remoteEntry, RemoteEntry, sb, signUrls, so
 import { useApp } from '../state';
 import { Avatar, Btn, Paper, T, Tag, useLook, useUi } from '../ui';
 import { Circle } from './Book';
+import { LinedText } from '../lined';
 
 function Header({ left, title, right }: { left: React.ReactNode; title?: string; right?: React.ReactNode }) {
   return (
@@ -43,17 +44,10 @@ function Gallery({ uris, onOpen }: { uris: string[]; onOpen: (u: string) => void
 }
 function Lined({ title, text }: { title?: string; text: string }) {
   const { t, f } = useLook();
-  const [h, setH] = useState(0);
-  const n = Math.max(4, Math.round(h / f.lh));
   return (
     <Paper tape style={{ paddingTop: 26 }}>
       {!!title && <T hand bold s={f.size * 1.2} style={{ paddingBottom: 6, marginBottom: 6, borderBottomWidth: 2, borderBottomColor: t.line }}>{title}</T>}
-      <View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0 }}>
-          {Array.from({ length: n }, (_, i) => <View key={i} style={{ height: f.lh, borderBottomWidth: 1, borderBottomColor: t.line }} />)}
-        </View>
-        <T hand s={f.size} onLayout={(e) => setH(e.nativeEvent.layout.height)} style={{ lineHeight: f.lh, minHeight: f.lh * 4 }} selectable>{text}</T>
-      </View>
+      <LinedText text={text} />
     </Paper>
   );
 }
